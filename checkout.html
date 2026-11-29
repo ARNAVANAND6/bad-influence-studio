@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#090909">
+<title>Checkout | Bad Influence Studio</title>
+<link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>:root{--ink:#090909;--paper:#F3F0E9;--concrete:#777;--acid:#FF3038;--chrome:#C9CBCF;--ink-rgb:9,9,9;--paper-rgb:243,240,233;--acid-rgb:255,48,56;--whatsapp-offset:0px;--logo-w:220px}</style>
+<link rel="stylesheet" href="./assets/theme.css">
+<style>
+body{background:#090909;color:#F3F0E9;margin:0}
+.co{max-width:1040px;margin:0 auto;padding:20px 16px 90px}
+.co__top{display:flex;justify-content:space-between;gap:12px;padding-bottom:20px;border-bottom:1px solid #333}
+.co__top a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.co h1{font-size:clamp(40px,9vw,76px);margin:28px 0 24px}
+.co__grid{display:grid;gap:36px}
+.co form,.co__two{display:grid;gap:14px}
+.co label{display:grid;gap:6px;font:500 11px/1.3 "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em}
+.co input,.co select{width:100%;box-sizing:border-box;min-height:50px;padding:0 14px;background:#141414;color:#F3F0E9;border:1.5px solid #444;font:400 16px "IBM Plex Mono",monospace;border-radius:0}
+.co input:focus,.co select:focus{outline:2px solid #FF3038;border-color:#FF3038}
+.co__sum{border:1px solid #333;padding:20px;align-self:start;order:-1}
+.co__row{display:flex;justify-content:space-between;gap:16px;padding:8px 0;font:400 13px/1.4 "IBM Plex Mono",monospace}
+.co__row--total{border-top:1px solid #333;margin-top:8px;padding-top:14px;font-weight:500;font-size:18px}
+.co__err{color:#FF3038;font:500 13px/1.5 "IBM Plex Mono",monospace;margin:0}
+.co .btn{width:100%;min-height:58px}
+.co__note{font:400 13px/1.6 "IBM Plex Mono",monospace}
+@media(min-width:800px){.co__grid{grid-template-columns:1.3fr 1fr}.co__sum{order:0}.co__two{grid-template-columns:1fr 1fr}}
+</style>
+<script src="assets/catalog.js"></script><script src="assets/shop.js"></script>
+</head>
+<body class="scheme-ink">
+<main class="co">
+  <div class="co__top mono"><a href="index.html">Bad Influence Studio</a><a href="shop.html">Back to shop</a></div>
+  <h1 class="display" id="title">Checkout</h1>
+  <p class="co__note" id="note" hidden></p>
+  <div class="co__grid" id="grid" hidden>
+    <form id="form" novalidate>
+      <label>Full name<input name="name" autocomplete="name" maxlength="80"></label>
+      <div class="co__two"><label>Mobile<input name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="20"></label>
+      <label>Email<input name="email" type="email" autocomplete="email" maxlength="120"></label></div>
+      <label>Flat, building, street<input name="address" autocomplete="address-line1" maxlength="160"></label>
+      <label>Area, landmark (optional)<input name="address2" autocomplete="address-line2" maxlength="80"></label>
+      <div class="co__two"><label>Pincode<input name="pincode" autocomplete="postal-code" inputmode="numeric" maxlength="6"></label>
+      <label>City<input name="city" autocomplete="address-level2" maxlength="40"></label></div>
+      <label>State<select name="state" autocomplete="address-level1"><option value="">Choose</option></select></label>
+      <p class="co__err" id="err" role="alert" hidden></p>
+      <button class="btn btn--acid" id="pay" type="submit">Pay</button>
+    </form>
+    <aside class="co__sum" id="sum" aria-label="Order summary"></aside>
+  </div>
+</main>
+<script>
+(async function () {
+  const $ = (id) => document.getElementById(id), S = window.BISShop, cat = window.BIS_CATALOG;
+  const say = (title, text) => { $('title').textContent = title; $('note').textContent = text; $('note').hidden = false; $('grid').hidden = true; };
+  'Andhra Pradesh,Arunachal Pradesh,Assam,Bihar,Chhattisgarh,Goa,Gujarat,Haryana,Himachal Pradesh,Jharkhand,Karnataka,Kerala,Madhya Pradesh,Maharashtra,Manipur,Meghalaya,Mizoram,Nagaland,Odisha,Punjab,Rajasthan,Sikkim,Tamil Nadu,Telangana,Tripura,Uttar Pradesh,Uttarakhand,West Bengal,Andaman and Nicobar Islands,Chandigarh,Dadra and Nagar Haveli and Daman and Diu,Delhi,Jammu and Kashmir,Ladakh,Lakshadweep,Puducherry'
+    .split(',').forEach((s) => document.querySelector('[name=state]').add(new Option(s, s)));
+
+  const cfg = await S.config, bag = S.read();
+  if (!cfg.open) return say('Opening soon', 'Orders open soon. The store is not taking payments yet.');
+  if (!bag.length) return say('Nothing here. Yet.', 'Your bag is empty.');
+
+  const total = S.subtotal(bag) + cfg.shipping;
+  const row = (a, b, cls) => { const d = document.createElement('div'); d.className = 'co__row ' + (cls || ''); [a, b].forEach((t) => { const s = document.createElement('span'); s.textContent = t; d.append(s); }); $('sum').append(d); };
+  bag.forEach((l) => row(`${l.qty} × ${cat[l.id].title} (${cat[l.id].variant})`, S.money(cat[l.id].price * l.qty)));
+  row('Shipping', cfg.shipping ? S.money(cfg.shipping) : 'Free');
+  row('Total', S.money(total), 'co__row--total');
+  $('pay').textContent = 'Pay ' + S.money(total);
+  $('grid').hidden = false;
+
+  const err = (m) => { $('err').textContent = m; $('err').hidden = !m; };
+  const busy = (b) => { $('pay').disabled = b; $('pay').textContent = b ? 'One sec…' : 'Pay ' + S.money(total); };
+  const post = (u, b) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+  const loadRzp = () => window.Razorpay ? Promise.resolve() : new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = ok;
+    s.onerror = () => no(new Error('Could not load the payment window. Check your connection and try again.')); document.head.append(s);
+  });
+
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault(); err(''); busy(true);
+    const customer = Object.fromEntries(new FormData(e.target));
+    try {
+      await loadRzp();
+      const r = await post('/api/checkout', { customer, items: bag, total }), o = await r.json();
+      if (!r.ok) throw new Error(o.error);
+      new window.Razorpay({
+        key: o.key, order_id: o.orderId, amount: o.amount, currency: 'INR', name: 'Bad Influence Studio', description: o.receipt,
+        prefill: { name: customer.name, email: customer.email, contact: customer.phone }, theme: { color: '#FF3038' },
+        modal: { ondismiss: () => busy(false) },
+        handler: async (p) => {
+          let ok = false;
+          try { ok = (await (await post('/api/verify', p)).json()).ok; } catch (x) {}
+          if (ok) { S.clear(); say('You’re in trouble now.', `Payment received. Your order number is ${o.receipt}. Keep it handy.`); }
+          else say('Hold on', `We could not confirm the payment on this page. If money left your account, do not pay again. Contact us with order ${o.receipt}.`);
+        }
+      }).open();
+    } catch (x) { err(x.message || 'Something broke. Please try again.'); busy(false); }
+  });
+})();
+</script>
+</body>
+</html>
